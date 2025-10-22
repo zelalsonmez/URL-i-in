@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zelal Sönmez - Map</title>
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- OpenLayers Kütüphanesi ve CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@v7.3.0/ol.css">
+    <script src="https://cdn.jsdelivr.net/npm/ol@v7.3.0/dist/ol.js"></script>
+
+    <style>
+        /* Map sayfasının haricinde bir şey görünmemesi için ek stil */
+        body {
+            /* Harita tam ekran olduğu için body'nin min-height'ını ayarlarız */
+            min-height: 100vh; 
+            display: flex;
+            flex-direction: column;
+        }
+        .header-bar {
+            z-index: 10; /* Haritanın üstünde kalması için */
+        }
+        #map-container {
+            flex-grow: 1; /* Geri kalan tüm alanı kapla */
+        }
+    </style>
+</head>
+<body>
+    <!-- Başlık ve Navigasyon Çubuğu -->
+    <div class="header-bar">
+        <h1 class="main-heading">Location of my Department</h1>
+        <div class="nav-menu">
+            <a href="index.html">Home</a> I 
+            <a href="about.html">About</a> I 
+            <a href="map.html">Map</a>
+        </div>
+    </div>
+
+    <!-- Harita Konteyneri -->
+    <div id="map-container">
+        <div id="map"></div>
+    </div>
+
+    <script>
+        // Harita Kodu: OpenLayers
+        
+        // Hacettepe Beytepe Kampüsü, 06800 Çankaya/Ankara koordinatları (EPSG:4326)
+        // Koordinat tahmini: 39.8665, 32.7485
+        const hacettepe_coord_4326 = [32.7485, 39.8665];
+        
+        // OpenLayers, haritaları EPSG:3857 (Web Mercator) kullanır. Koordinatları dönüştürmeliyiz.
+        const hacettepe_coord_3857 = ol.proj.fromLonLat(hacettepe_coord_4326);
+
+        // Türkiye'ye yakın bir başlangıç görünümü için
+        const turkey_center_3857 = ol.proj.fromLonLat([35.0, 39.0]);
+
+        // İşaretleyici (Marker) oluşturma
+        const marker = new ol.Feature({
+            geometry: new ol.geom.Point(hacettepe_coord_3857)
+        });
+
+        // İşaretleyici stili (Üniversiteler, Hacettepe Beytepe Kampüsü oku)
+        const markerStyle = new ol.style.Style({
+            image: new ol.style.Icon({
+                anchor: [0.5, 1], // İkonun alt ortasını koordinatın üzerine hizalar
+                src: 'https://cdn.jsdelivr.net/npm/ol-mapbox-style@11.0.0/dist/sprite/location-marker-blue.png', // Mavi işaretleme oku
+                scale: 0.6
+            }),
+        });
+
+        marker.setStyle(markerStyle);
+
+        // Vektör Katmanı (İşaretleyiciyi barındırır)
+        const vectorLayer = new ol.layer.Vector({
+            source: new ol.source.Vector({
+                features: [marker]
+            })
+        });
+
+        // Haritayı Oluşturma
+        const map = new ol.Map({
+            target: 'map',
+            layers: [
+                new ol.layer.Tile({
+                    source: new ol.source.OSM() // Temel Harita: OpenStreetMap
+                }),
+                vectorLayer // İşaretleyici katmanı
+            ],
+            view: new ol.View({
+                center: turkey_center_3857, // Türkiye'nin merkezine zoomlu başla
+                zoom: 6, // Türkiye'yi gösterecek zoom seviyesi
+                minZoom: 2,
+                maxZoom: 18
+            })
+        });
+
+        // Kullanıcı haritayı açtığında konuma yaklaşma işlevi (isteğe bağlı ama güzel bir detay)
+        // Harita yüklendikten 1 saniye sonra Hacettepe'ye yumuşak bir geçiş yapar
+        setTimeout(() => {
+            map.getView().animate({
+                center: hacettepe_coord_3857,
+                zoom: 15, // Konuma yakınlaştırma seviyesi
+                duration: 2000 // 2 saniyelik animasyon
+            });
+        }, 1000); // Sayfa yüklendikten 1 saniye sonra başla
+    </script>
+</body>
+</html>
